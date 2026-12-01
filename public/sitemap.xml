@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>/?page=beranda</loc><priority>1.0</priority></url>
+  <url><loc>/?page=profil</loc><priority>0.9</priority></url>
+  <url><loc>/?page=visi-misi</loc><priority>0.8</priority></url>
+  <url><loc>/?page=kepala-madrasah</loc><priority>0.8</priority></url>
+  <url><loc>/?page=guru</loc><priority>0.8</priority></url>
+  <url><loc>/?page=akademik</loc><priority>0.9</priority></url>
+  <url><loc>/?page=kesiswaan</loc><priority>0.8</priority></url>
+  <url><loc>/?page=prestasi</loc><priority>0.8</priority></url>
+  <url><loc>/?page=berita</loc><priority>0.9</priority></url>
+  <url><loc>/?page=galeri</loc><priority>0.8</priority></url>
+  <url><loc>/?page=pmbm</loc><priority>1.0</priority></url>
+  <url><loc>/?page=layanan</loc><priority>0.8</priority></url>
+  <url><loc>/?page=kontak</loc><priority>0.8</priority></url>
+</urlset>

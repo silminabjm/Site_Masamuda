@@ -1,0 +1,295 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global institutional profile, live statistics, vision/mission, principal message, and configuration for MTSS Muhammadiyah 2 Banjarmasin.",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string", "maxLength": 150 },
+        "brandName": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "motto": { "type": "string", "maxLength": 160 },
+        "academicYear": { "type": "string", "maxLength": 30 },
+        "studentCount": { "type": "number" },
+        "teacherCount": { "type": "number" },
+        "staffCount": { "type": "number" },
+        "classCount": { "type": "number" },
+        "achievementCount": { "type": "number" },
+        "foundedYear": { "type": "number" },
+        "classVIIBoys": { "type": "number" },
+        "classVIIGirls": { "type": "number" },
+        "classVIIIBoys": { "type": "number" },
+        "classVIIIGirls": { "type": "number" },
+        "classIXBoys": { "type": "number" },
+        "classIXGirls": { "type": "number" },
+        "principalName": { "type": "string", "maxLength": 120 },
+        "principalTitle": { "type": "string", "maxLength": 160 },
+        "principalNbm": { "type": "string", "maxLength": 40 },
+        "principalPhotoUrl": { "type": "string", "maxLength": 250000 },
+        "principalWelcome": { "type": "string", "maxLength": 5000 },
+        "principalQuote": { "type": "string", "maxLength": 500 },
+        "visionOfficial": { "type": "string", "maxLength": 1200 },
+        "visionProfile": { "type": "string", "maxLength": 1200 },
+        "missions": { "type": "array" },
+        "goals": { "type": "array" },
+        "orgStructure": { "type": "array" },
+        "pmbmOpen": { "type": "boolean" },
+        "pmbmSchedule": { "type": "string", "maxLength": 300 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 400 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "tiktokUrl": { "type": "string", "maxLength": 300 },
+        "youtubeUrl": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolName", "brandName", "studentCount", "teacherCount", "principalName", "visionOfficial"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Public directory profile of a teacher or education staff member (strictly excluding private home address and NIK).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "position": { "type": "string", "maxLength": 160 },
+        "subjects": { "type": "string", "maxLength": 200 },
+        "education": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["GTY", "GTTY", "KTY", "PNS"] },
+        "tmt": { "type": "string", "maxLength": 60 },
+        "graduationYear": { "type": "string", "maxLength": 30 },
+        "photoUrl": { "type": "string", "maxLength": 250000 },
+        "category": { "type": "string", "enum": ["Pimpinan", "Guru Agama", "Guru Umum", "Tenaga Kependidikan"] },
+        "orderIndex": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "position", "subjects", "education", "status", "category", "isActive"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "Official madrasah news article, announcement, or educational publication.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "slug": { "type": "string", "maxLength": 180, "pattern": "^[a-z0-9\\-]+$" },
+        "category": { "type": "string", "maxLength": 80 },
+        "excerpt": { "type": "string", "maxLength": 500 },
+        "content": { "type": "string", "maxLength": 15000 },
+        "coverUrl": { "type": "string", "maxLength": 250000 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "tags": { "type": "array" },
+        "published": { "type": "boolean" },
+        "publishedDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "category", "excerpt", "content", "authorName", "published", "publishedDate"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Student, teacher, or institutional award and competition achievement.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 220 },
+        "recipient": { "type": "string", "maxLength": 150 },
+        "category": { "type": "string", "maxLength": 80 },
+        "level": { "type": "string", "maxLength": 80 },
+        "rank": { "type": "string", "maxLength": 80 },
+        "year": { "type": "string", "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "photoUrl": { "type": "string", "maxLength": 250000 },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "recipient", "category", "level", "rank", "year", "isPublic"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Photo or video documentation item in the madrasah gallery.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "maxLength": 80 },
+        "mediaType": { "type": "string", "enum": ["photo", "video"] },
+        "mediaUrl": { "type": "string", "maxLength": 250000 },
+        "videoUrl": { "type": "string", "maxLength": 600 },
+        "caption": { "type": "string", "maxLength": 500 },
+        "eventDate": { "type": "string", "maxLength": 40 },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "mediaType", "mediaUrl", "eventDate", "isPublic"]
+    },
+    "DocumentItem": {
+      "title": "DocumentItem",
+      "description": "Downloadable official document, form, schedule, or legal certificate.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 500 },
+        "fileUrl": { "type": "string", "maxLength": 600 },
+        "fileType": { "type": "string", "maxLength": 20 },
+        "academicYear": { "type": "string", "maxLength": 30 },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "fileUrl", "fileType", "isPublic"]
+    },
+    "AgendaItem": {
+      "title": "AgendaItem",
+      "description": "Academic calendar event, assessment schedule, religious or student activity.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "maxLength": 80 },
+        "dateStart": { "type": "string", "maxLength": 40 },
+        "dateEnd": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 150 },
+        "description": { "type": "string", "maxLength": 600 },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "dateStart", "location", "isPublic"]
+    },
+    "PmbmRegistration": {
+      "title": "PmbmRegistration",
+      "description": "Private new student registration submission (PII-protected, accessible only to authorized madrasah staff).",
+      "type": "object",
+      "properties": {
+        "registrationCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 150 },
+        "nisn": { "type": "string", "maxLength": 20 },
+        "birthPlaceDate": { "type": "string", "maxLength": 120 },
+        "gender": { "type": "string", "enum": ["Laki-laki", "Perempuan"] },
+        "previousSchool": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 400 },
+        "parentName": { "type": "string", "maxLength": 150 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "track": { "type": "string", "enum": ["Reguler", "Prestasi", "Tahfidz", "Afirmasi / KIP"] },
+        "documentSummary": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "verified", "accepted", "rejected"] },
+        "academicYear": { "type": "string", "maxLength": 30 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["registrationCode", "fullName", "nisn", "birthPlaceDate", "gender", "previousSchool", "address", "parentName", "whatsapp", "track", "status", "academicYear", "createdAt"]
+    },
+    "PmbmPublicStatus": {
+      "title": "PmbmPublicStatus",
+      "description": "Non-PII public lookup record allowing applicants to verify PMBM status by registration code without exposing personal data.",
+      "type": "object",
+      "properties": {
+        "registrationCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "applicantInitials": { "type": "string", "maxLength": 40 },
+        "track": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["pending", "verified", "accepted", "rejected"] },
+        "academicYear": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["registrationCode", "applicantInitials", "track", "status", "academicYear", "createdAt"]
+    },
+    "StudentRecord": {
+      "title": "StudentRecord",
+      "description": "Private student record for internal madrasah administration (strictly staff-only).",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "maxLength": 150 },
+        "nisn": { "type": "string", "maxLength": 20 },
+        "classLevel": { "type": "string", "enum": ["VII", "VIII", "IX", "Alumni"] },
+        "gender": { "type": "string", "enum": ["L", "P"] },
+        "academicYear": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["Aktif", "Lulus", "Pindah"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "nisn", "classLevel", "gender", "academicYear", "status"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Public contact inquiry, feedback, or aspiration submitted to madrasah staff.",
+      "type": "object",
+      "properties": {
+        "senderName": { "type": "string", "maxLength": 120 },
+        "senderEmail": { "type": "string", "maxLength": 150 },
+        "senderPhone": { "type": "string", "maxLength": 30 },
+        "category": { "type": "string", "enum": ["Informasi Umum", "PMBM", "Kritik & Saran", "Pengaduan & Aspirasi", "Kerjasama"] },
+        "subject": { "type": "string", "maxLength": 180 },
+        "message": { "type": "string", "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["unread", "replied", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderName", "senderEmail", "category", "subject", "message", "status", "createdAt"]
+    },
+    "StaffUser": {
+      "title": "StaffUser",
+      "description": "Role-based access control profile for authorized madrasah CMS administrators.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 150 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "kepala_madrasah", "operator", "editor_berita", "panitia_pmbm"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "active"]
+    }
+  },
+  "firestore": {
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Singleton site profile, statistics, vision/mission, and settings document."
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Public directory of madrasah educators and staff."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "Madrasah news, announcements, and educational articles."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "Madrasah student, teacher, and institutional achievements."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Photo and video documentation gallery."
+    },
+    "/documents/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentItem" },
+      "description": "Official downloadable PDFs, forms, schedules, and legal certificates."
+    },
+    "/agenda/{agendaId}": {
+      "schema": { "$ref": "#/entities/AgendaItem" },
+      "description": "Academic calendar and school events."
+    },
+    "/pmbmRegistrations/{regId}": {
+      "schema": { "$ref": "#/entities/PmbmRegistration" },
+      "description": "Private PMBM online student registrations (PII-protected)."
+    },
+    "/pmbmStatus/{regCode}": {
+      "schema": { "$ref": "#/entities/PmbmPublicStatus" },
+      "description": "Non-PII public lookup for PMBM registration status by registration code."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentRecord" },
+      "description": "Private student registry accessible only to authorized staff."
+    },
+    "/contactMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Incoming contact messages, feedback, and aspirations."
+    },
+    "/staffUsers/{uid}": {
+      "schema": { "$ref": "#/entities/StaffUser" },
+      "description": "Authorized CMS staff user role records."
+    }
+  }
+}

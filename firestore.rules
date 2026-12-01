@@ -1,0 +1,484 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- RBAC Identity Helpers ---
+    function isBootstrappedAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'amangimoel@gmail.com';
+    }
+
+    function hasStaffDoc() {
+      return isEmailVerified() && exists(/databases/$(database)/documents/staffUsers/$(request.auth.uid));
+    }
+
+    function staffRole() {
+      return get(/databases/$(database)/documents/staffUsers/$(request.auth.uid)).data.role;
+    }
+
+    function isStaffActive() {
+      return hasStaffDoc() && get(/databases/$(database)/documents/staffUsers/$(request.auth.uid)).data.active == true;
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedAdmin() || (isStaffActive() && staffRole() == 'super_admin');
+    }
+
+    function isAdminOrPrincipal() {
+      return isBootstrappedAdmin() || (isStaffActive() && staffRole() in ['super_admin', 'admin', 'kepala_madrasah']);
+    }
+
+    function isContentEditor() {
+      return isBootstrappedAdmin() || (isStaffActive() && staffRole() in ['super_admin', 'admin', 'kepala_madrasah', 'operator', 'editor_berita']);
+    }
+
+    function isOperatorOrAbove() {
+      return isBootstrappedAdmin() || (isStaffActive() && staffRole() in ['super_admin', 'admin', 'kepala_madrasah', 'operator']);
+    }
+
+    function isPmbmCommittee() {
+      return isBootstrappedAdmin() || (isStaffActive() && staffRole() in ['super_admin', 'admin', 'kepala_madrasah', 'operator', 'panitia_pmbm']);
+    }
+
+    function isAnyStaff() {
+      return isBootstrappedAdmin() || isStaffActive();
+    }
+
+    // --- Validation Blueprints ---
+    // Kept concise (< 250 expressions) so writes never exceed Firestore's 1,000-expression limit.
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'schoolName', 'brandName', 'studentCount', 'teacherCount', 'principalName', 'visionOfficial'
+      ]) && data.keys().hasOnly([
+        'schoolName', 'brandName', 'tagline', 'motto', 'academicYear',
+        'studentCount', 'teacherCount', 'staffCount', 'classCount', 'achievementCount', 'foundedYear',
+        'classVIIBoys', 'classVIIGirls', 'classVIIIBoys', 'classVIIIGirls', 'classIXBoys', 'classIXGirls',
+        'principalName', 'principalTitle', 'principalNbm', 'principalPhotoUrl', 'principalWelcome', 'principalQuote',
+        'visionOfficial', 'visionProfile', 'missions', 'goals', 'orgStructure',
+        'pmbmOpen', 'pmbmSchedule', 'whatsappNumber', 'email', 'address',
+        'instagramUrl', 'facebookUrl', 'tiktokUrl', 'youtubeUrl', 'updatedAt'
+      ])
+      && isValidString(data.schoolName, 2, 150)
+      && isValidString(data.brandName, 2, 80)
+      && isValidString(data.principalName, 2, 120)
+      && isValidString(data.visionOfficial, 5, 1200)
+      && data.studentCount is number && data.studentCount >= 0 && data.studentCount <= 10000
+      && data.teacherCount is number && data.teacherCount >= 0 && data.teacherCount <= 1000
+      && (!('foundedYear' in data) || (data.foundedYear is number && data.foundedYear >= 1900 && data.foundedYear <= 2100))
+      && (!('principalPhotoUrl' in data) || (data.principalPhotoUrl is string && data.principalPhotoUrl.size() <= 250000))
+      && (!('principalWelcome' in data) || (data.principalWelcome is string && data.principalWelcome.size() <= 5000))
+      && (!('missions' in data) || (data.missions is list && data.missions.size() <= 15 && (data.missions.size() == 0 || data.missions[0] is string)))
+      && (!('goals' in data) || (data.goals is list && data.goals.size() <= 15 && (data.goals.size() == 0 || data.goals[0] is string)))
+      && (!('orgStructure' in data) || (data.orgStructure is list && data.orgStructure.size() <= 25 && (data.orgStructure.size() == 0 || data.orgStructure[0] is map)))
+      && (!('pmbmOpen' in data) || data.pmbmOpen is bool);
+    }
+
+    function isValidTeacher(data) {
+      return data.keys().hasAll([
+        'name', 'position', 'subjects', 'education', 'status', 'category', 'isActive'
+      ]) && data.keys().hasOnly([
+        'name', 'position', 'subjects', 'education', 'status', 'tmt', 'graduationYear',
+        'photoUrl', 'category', 'orderIndex', 'isActive', 'createdAt', 'updatedAt'
+      ])
+      && isValidString(data.name, 2, 120)
+      && isValidString(data.position, 2, 160)
+      && isValidString(data.subjects, 1, 200)
+      && isValidString(data.education, 2, 200)
+      && data.status in ['GTY', 'GTTY', 'KTY', 'PNS']
+      && data.category in ['Pimpinan', 'Guru Agama', 'Guru Umum', 'Tenaga Kependidikan']
+      && data.isActive is bool
+      && isValidOptionalString(data, 'tmt', 60)
+      && isValidOptionalString(data, 'graduationYear', 30)
+      && isValidOptionalString(data, 'photoUrl', 250000)
+      && (!('orderIndex' in data) || (data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 500));
+    }
+
+    function isValidNews(data) {
+      return data.keys().hasAll([
+        'title', 'slug', 'category', 'excerpt', 'content', 'authorName', 'published', 'publishedDate'
+      ]) && data.keys().hasOnly([
+        'title', 'slug', 'category', 'excerpt', 'content', 'coverUrl', 'authorName', 'authorId',
+        'tags', 'published', 'publishedDate', 'createdAt', 'updatedAt'
+      ])
+      && isValidString(data.title, 3, 200)
+      && isValidString(data.slug, 2, 180) && data.slug.matches('^[a-z0-9\\-]+$')
+      && isValidString(data.category, 2, 80)
+      && isValidString(data.excerpt, 5, 500)
+      && isValidString(data.content, 10, 15000)
+      && isValidOptionalString(data, 'coverUrl', 250000)
+      && isValidString(data.authorName, 2, 120)
+      && isValidOptionalString(data, 'authorId', 128)
+      && (!('tags' in data) || (data.tags is list && data.tags.size() <= 8 && (data.tags.size() == 0 || data.tags[0] is string)))
+      && data.published is bool
+      && isValidString(data.publishedDate, 4, 40);
+    }
+
+    function isValidAchievement(data) {
+      return data.keys().hasAll([
+        'title', 'recipient', 'category', 'level', 'rank', 'year', 'isPublic'
+      ]) && data.keys().hasOnly([
+        'title', 'recipient', 'category', 'level', 'rank', 'year', 'description', 'photoUrl', 'isPublic', 'createdAt'
+      ])
+      && isValidString(data.title, 3, 220)
+      && isValidString(data.recipient, 2, 150)
+      && isValidString(data.category, 2, 80)
+      && isValidString(data.level, 2, 80)
+      && isValidString(data.rank, 2, 80)
+      && isValidString(data.year, 4, 20)
+      && isValidOptionalString(data, 'description', 1000)
+      && isValidOptionalString(data, 'photoUrl', 250000)
+      && data.isPublic is bool;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll([
+        'title', 'category', 'mediaType', 'mediaUrl', 'eventDate', 'isPublic'
+      ]) && data.keys().hasOnly([
+        'title', 'category', 'mediaType', 'mediaUrl', 'videoUrl', 'caption', 'eventDate', 'isPublic', 'createdAt'
+      ])
+      && isValidString(data.title, 2, 180)
+      && isValidString(data.category, 2, 80)
+      && data.mediaType in ['photo', 'video']
+      && isValidString(data.mediaUrl, 2, 250000)
+      && isValidOptionalString(data, 'videoUrl', 600)
+      && isValidOptionalString(data, 'caption', 500)
+      && isValidString(data.eventDate, 4, 40)
+      && data.isPublic is bool;
+    }
+
+    function isValidDocumentItem(data) {
+      return data.keys().hasAll([
+        'title', 'category', 'fileUrl', 'fileType', 'isPublic'
+      ]) && data.keys().hasOnly([
+        'title', 'category', 'description', 'fileUrl', 'fileType', 'academicYear', 'isPublic', 'createdAt'
+      ])
+      && isValidString(data.title, 2, 200)
+      && isValidString(data.category, 2, 80)
+      && isValidOptionalString(data, 'description', 500)
+      && isValidString(data.fileUrl, 2, 600)
+      && isValidString(data.fileType, 2, 20)
+      && isValidOptionalString(data, 'academicYear', 30)
+      && data.isPublic is bool;
+    }
+
+    function isValidAgendaItem(data) {
+      return data.keys().hasAll([
+        'title', 'category', 'dateStart', 'location', 'isPublic'
+      ]) && data.keys().hasOnly([
+        'title', 'category', 'dateStart', 'dateEnd', 'location', 'description', 'isPublic', 'createdAt'
+      ])
+      && isValidString(data.title, 2, 180)
+      && isValidString(data.category, 2, 80)
+      && isValidString(data.dateStart, 4, 40)
+      && isValidOptionalString(data, 'dateEnd', 40)
+      && isValidString(data.location, 2, 150)
+      && isValidOptionalString(data, 'description', 600)
+      && data.isPublic is bool;
+    }
+
+    function isValidPmbmRegistration(data) {
+      return data.keys().hasAll([
+        'registrationCode', 'fullName', 'nisn', 'birthPlaceDate', 'gender',
+        'previousSchool', 'address', 'parentName', 'whatsapp', 'track', 'status', 'academicYear', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'registrationCode', 'fullName', 'nisn', 'birthPlaceDate', 'gender',
+        'previousSchool', 'address', 'parentName', 'whatsapp', 'track',
+        'documentSummary', 'status', 'academicYear', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && isValidString(data.registrationCode, 4, 40) && data.registrationCode.matches('^[A-Z0-9\\-]+$')
+      && isValidString(data.fullName, 2, 150)
+      && isValidString(data.nisn, 4, 20)
+      && isValidString(data.birthPlaceDate, 4, 120)
+      && data.gender in ['Laki-laki', 'Perempuan']
+      && isValidString(data.previousSchool, 2, 160)
+      && isValidString(data.address, 4, 400)
+      && isValidString(data.parentName, 2, 150)
+      && isValidString(data.whatsapp, 6, 30)
+      && data.track in ['Reguler', 'Prestasi', 'Tahfidz', 'Afirmasi / KIP']
+      && isValidOptionalString(data, 'documentSummary', 500)
+      && data.status in ['pending', 'verified', 'accepted', 'rejected']
+      && isValidString(data.academicYear, 4, 30)
+      && isValidOptionalString(data, 'notes', 500);
+    }
+
+    function isValidPmbmStatus(data) {
+      return data.keys().hasAll([
+        'registrationCode', 'applicantInitials', 'track', 'status', 'academicYear', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'registrationCode', 'applicantInitials', 'track', 'status', 'academicYear', 'createdAt', 'updatedAt'
+      ])
+      && isValidString(data.registrationCode, 4, 40) && data.registrationCode.matches('^[A-Z0-9\\-]+$')
+      && isValidString(data.applicantInitials, 1, 40)
+      && isValidString(data.track, 2, 60)
+      && data.status in ['pending', 'verified', 'accepted', 'rejected']
+      && isValidString(data.academicYear, 4, 30);
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+        'fullName', 'nisn', 'classLevel', 'gender', 'academicYear', 'status'
+      ]) && data.keys().hasOnly([
+        'fullName', 'nisn', 'classLevel', 'gender', 'academicYear', 'status', 'notes', 'createdAt'
+      ])
+      && isValidString(data.fullName, 2, 150)
+      && isValidString(data.nisn, 4, 20)
+      && data.classLevel in ['VII', 'VIII', 'IX', 'Alumni']
+      && data.gender in ['L', 'P']
+      && isValidString(data.academicYear, 4, 30)
+      && data.status in ['Aktif', 'Lulus', 'Pindah']
+      && isValidOptionalString(data, 'notes', 400);
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll([
+        'senderName', 'senderEmail', 'category', 'subject', 'message', 'status', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'senderName', 'senderEmail', 'senderPhone', 'category', 'subject', 'message', 'status', 'createdAt'
+      ])
+      && isValidString(data.senderName, 2, 120)
+      && isValidString(data.senderEmail, 4, 150)
+      && isValidOptionalString(data, 'senderPhone', 30)
+      && data.category in ['Informasi Umum', 'PMBM', 'Kritik & Saran', 'Pengaduan & Aspirasi', 'Kerjasama']
+      && isValidString(data.subject, 2, 180)
+      && isValidString(data.message, 5, 3000)
+      && data.status in ['unread', 'replied', 'archived'];
+    }
+
+    function isValidStaffUser(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'role', 'active'
+      ]) && data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'
+      ])
+      && isValidString(data.uid, 3, 128)
+      && isValidString(data.email, 4, 150)
+      && isValidString(data.displayName, 2, 120)
+      && data.role in ['super_admin', 'admin', 'kepala_madrasah', 'operator', 'editor_berita', 'panitia_pmbm']
+      && data.active is bool;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Site Settings (Public Read, Admin/Principal Write)
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isAdminOrPrincipal() && isValidId(settingId) && isValidSiteSettings(incoming());
+      allow update: if isAdminOrPrincipal() && isValidId(settingId) && isValidSiteSettings(incoming());
+      allow delete: if false;
+    }
+
+    // 2. Teachers Directory (Public Non-PII Read, Operator+ Write)
+    match /teachers/{teacherId} {
+      allow get: if isValidId(teacherId);
+      allow list: if resource.data.isActive == true || isOperatorOrAbove();
+      allow create: if isOperatorOrAbove() && isValidId(teacherId) && isValidTeacher(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isOperatorOrAbove() && isValidId(teacherId) && isValidTeacher(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'position', 'subjects', 'education', 'status', 'tmt', 'graduationYear',
+          'photoUrl', 'category', 'orderIndex', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isAdminOrPrincipal() && isValidId(teacherId);
+    }
+
+    // 3. News & Announcements (Published Public Read, Content Editor Write)
+    match /news/{newsId} {
+      allow get: if isValidId(newsId) && (resource.data.published == true || isAnyStaff());
+      allow list: if resource.data.published == true || isAnyStaff();
+      allow create: if isContentEditor() && isValidId(newsId) && isValidNews(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isContentEditor() && isValidId(newsId) && isValidNews(incoming())
+        && incoming().createdAt == existing().createdAt
+        && (!('authorId' in existing()) || incoming().authorId == existing().authorId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'category', 'excerpt', 'content', 'coverUrl', 'authorName',
+          'tags', 'published', 'publishedDate', 'updatedAt'
+        ]);
+      allow delete: if isAdminOrPrincipal() && isValidId(newsId);
+    }
+
+    // 4. Achievements (Public Read when isPublic, Content Editor Write)
+    match /achievements/{achievementId} {
+      allow get: if isValidId(achievementId) && (resource.data.isPublic == true || isAnyStaff());
+      allow list: if resource.data.isPublic == true || isAnyStaff();
+      allow create: if isContentEditor() && isValidId(achievementId) && isValidAchievement(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isContentEditor() && isValidId(achievementId) && isValidAchievement(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'recipient', 'category', 'level', 'rank', 'year', 'description', 'photoUrl', 'isPublic'
+        ]);
+      allow delete: if isAdminOrPrincipal() && isValidId(achievementId);
+    }
+
+    // 5. Gallery (Public Read when isPublic, Content Editor Write)
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId) && (resource.data.isPublic == true || isAnyStaff());
+      allow list: if resource.data.isPublic == true || isAnyStaff();
+      allow create: if isContentEditor() && isValidId(itemId) && isValidGalleryItem(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isContentEditor() && isValidId(itemId) && isValidGalleryItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'mediaType', 'mediaUrl', 'videoUrl', 'caption', 'eventDate', 'isPublic'
+        ]);
+      allow delete: if isAdminOrPrincipal() && isValidId(itemId);
+    }
+
+    // 6. Official Documents (Public Docs Readable, Operator+ Write)
+    match /documents/{docId} {
+      allow get: if isValidId(docId) && (resource.data.isPublic == true || isAnyStaff());
+      allow list: if resource.data.isPublic == true || isAnyStaff();
+      allow create: if isOperatorOrAbove() && isValidId(docId) && isValidDocumentItem(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isOperatorOrAbove() && isValidId(docId) && isValidDocumentItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'description', 'fileUrl', 'fileType', 'academicYear', 'isPublic'
+        ]);
+      allow delete: if isAdminOrPrincipal() && isValidId(docId);
+    }
+
+    // 7. Agenda & Academic Calendar (Public Read when isPublic, Operator+ Write)
+    match /agenda/{agendaId} {
+      allow get: if isValidId(agendaId) && (resource.data.isPublic == true || isAnyStaff());
+      allow list: if resource.data.isPublic == true || isAnyStaff();
+      allow create: if isOperatorOrAbove() && isValidId(agendaId) && isValidAgendaItem(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isOperatorOrAbove() && isValidId(agendaId) && isValidAgendaItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'dateStart', 'dateEnd', 'location', 'description', 'isPublic'
+        ]);
+      allow delete: if isAdminOrPrincipal() && isValidId(agendaId);
+    }
+
+    // 8. PMBM Registrations (PII-PROTECTED: Public Create Only, Staff Read/Manage)
+    match /pmbmRegistrations/{regId} {
+      allow get: if isPmbmCommittee() && isValidId(regId);
+      allow list: if isPmbmCommittee();
+      allow create: if isValidId(regId)
+        && isValidPmbmRegistration(incoming())
+        && incoming().registrationCode == regId
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/pmbmStatus/$(regId));
+      allow update: if isPmbmCommittee()
+        && isValidId(regId)
+        && isValidPmbmRegistration(incoming())
+        && incoming().registrationCode == existing().registrationCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']);
+      allow delete: if isAdminOrPrincipal() && isValidId(regId);
+    }
+
+    // 9. PMBM Public Status Lookup (Non-PII Single-Doc Get Only, Atomic with Registration)
+    match /pmbmStatus/{regCode} {
+      allow get: if isValidId(regCode);
+      allow list: if false;
+      allow create: if isValidId(regCode)
+        && isValidPmbmStatus(incoming())
+        && incoming().registrationCode == regCode
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/pmbmRegistrations/$(regCode));
+      allow update: if isPmbmCommittee()
+        && isValidId(regCode)
+        && isValidPmbmStatus(incoming())
+        && incoming().registrationCode == existing().registrationCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdminOrPrincipal() && isValidId(regCode);
+    }
+
+    // 10. Students Registry (Strictly Private PII: Operator+ Only)
+    match /students/{studentId} {
+      allow get: if isOperatorOrAbove() && isValidId(studentId);
+      allow list: if isOperatorOrAbove();
+      allow create: if isOperatorOrAbove() && isValidId(studentId) && isValidStudent(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isOperatorOrAbove() && isValidId(studentId) && isValidStudent(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'nisn', 'classLevel', 'gender', 'academicYear', 'status', 'notes'
+        ]);
+      allow delete: if isAdminOrPrincipal() && isValidId(studentId);
+    }
+
+    // 11. Contact & Aspiration Messages (Public Create Only, Operator+ Read/Update)
+    match /contactMessages/{msgId} {
+      allow get: if isOperatorOrAbove() && isValidId(msgId);
+      allow list: if isOperatorOrAbove();
+      allow create: if isValidId(msgId)
+        && isValidContactMessage(incoming())
+        && incoming().status == 'unread'
+        && incoming().createdAt == request.time;
+      allow update: if isOperatorOrAbove()
+        && isValidId(msgId)
+        && isValidContactMessage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdminOrPrincipal() && isValidId(msgId);
+    }
+
+    // 12. Staff Users RBAC (Own Doc Get or Super Admin Manage)
+    match /staffUsers/{uid} {
+      allow get: if isValidId(uid) && isEmailVerified() && (request.auth.uid == uid || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(uid) && isValidStaffUser(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time;
+      allow update: if isSuperAdmin() && isValidId(uid) && isValidStaffUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'updatedAt']);
+      allow delete: if isSuperAdmin() && isValidId(uid);
+    }
+
+    // Startup connection test path (read-only ping)
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+  }
+}

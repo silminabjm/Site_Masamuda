@@ -1,0 +1,8 @@
+{
+  "name": "MTSS Muhammadiyah 2 Banjarmasin – MASAMUDA BAJA",
+  "description": "Website resmi MTSS Muhammadiyah 2 Banjarmasin (MASAMUDA BAJA). Pusat informasi madrasah, profil, akademik, kesiswaan, prestasi, berita, galeri, PMBM online, layanan digital, dan CMS administrator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
